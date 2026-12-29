@@ -5,11 +5,12 @@ import { MotionConfig, motion, useReducedMotion, useScroll, useSpring } from 'fr
 import About from './About';
 import { projects } from '@/lib/content';
 import ModelStage from './ModelStage';
+import ContactFooter from './ContactFooter';
 import FactoryYard from './FactoryYard';
 import type { StationId } from '@/lib/yard';
 
 type Project = (typeof projects)[number];
-const email = 'hilworking0110@gmail.com';
+
 const cv = '/CV-Mochamad-Hilmy-Febrian-Eka-Cahyadi.pdf';
 const notes = {
   mes: 'Stamping, assembly and welding feed the OEE dashboard',
@@ -207,22 +208,9 @@ export default function StudioPortfolio({ photos }: { photos: string[] }) {
 
         <About cv={cv} photos={photos} />
 
-        <section id="contact" className="contact-section" aria-labelledby="contact-heading">
-          <Reveal className="shell contact-inner">
-            <div>
-              <h2 id="contact-heading">Get in touch</h2>
-              <p>For manufacturing systems, SAP integrations, or full-stack roles, email me directly.</p>
-              <a className="contact-email" href={`mailto:${email}`}>{email} <Arrow diagonal /></a>
-            </div>
-            <div className="socials">
-              <a href="https://github.com/Hilll19" target="_blank" rel="noreferrer">GitHub <Arrow diagonal /></a>
-              <a href="https://linkedin.com/in/hilmyfebrian-hildev" target="_blank" rel="noreferrer">LinkedIn <Arrow diagonal /></a>
-            </div>
-          </Reveal>
-        </section>
       </main>
 
-      <footer className="site-footer"><div className="shell"><span>© {new Date().getFullYear()} Hilmy Febrian</span><a href="#home">Back to top <span aria-hidden="true">↑</span></a></div></footer>
+      <ContactFooter />
       {selected && <CaseStudy project={selected} close={() => {
         setSelected(null);
         trigger.current?.focus();

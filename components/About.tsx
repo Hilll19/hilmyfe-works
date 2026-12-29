@@ -24,10 +24,21 @@ const highlights = [
   },
 ];
 
-function PhotoDialog({ item, file, close }: {
-  item: typeof highlights[number]; file?: string; close: () => void;
+const descriptions: Record<string,string> = {
+  'award.png': 'Hilmy with PT Trimitra Chitrahasta’s INDI 4.0 trophy and certificate',
+  'education-1.png': 'Receiving my diploma at President University’s 20th graduation ceremony',
+  'education-2.png': 'Shaking hands on stage at President University',
+  'education-3.png': 'Graduation portrait with my President University diploma',
+  'development.png': 'Merdeka Siber Cyber Security Engineer Batch 18 certificate of completion',
+};
+
+function PhotoDialog({ item, files, close }: {
+  item: typeof highlights[number]; files: string[]; close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [index, setIndex] = useState(0);
+  const file = files[index];
+  const move = (step:number) => setIndex(i => (i + step + files.length) % files.length);
   useEffect(() => {
     dialog.current?.showModal();
     const previous = document.body.style.overflow;
@@ -35,13 +46,25 @@ function PhotoDialog({ item, file, close }: {
     return () => { document.body.style.overflow = previous; };
   }, []);
   return <dialog ref={dialog} className={styles.dialog} onClose={close} aria-labelledby="milestone"
+    onKeyDown={e => {
+      if (files.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        e.preventDefault();
+        move(e.key === 'ArrowLeft' ? -1 : 1);
+      }
+    }}
     onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
     <article>
-      <button autoFocus type="button" aria-label="Close" onClick={() => dialog.current?.close()}>×</button>
-      {file ? <img src={'/about/' + file} alt={item.title} /> :
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={item.icon}/></svg>}
+      <button className={styles.close} autoFocus type="button" aria-label="Close" onClick={() => dialog.current?.close()}>×</button>
       <h3 id="milestone">{item.title}</h3>
+      {file ? <img className={files.length > 1 ? styles.slide : undefined} src={'/about/' + file} alt={descriptions[file] ?? item.title} /> :
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={item.icon}/></svg>}
+      {files.length > 1 && <div className={styles.gallery}>
+        <button type="button" aria-label="Previous photo" onClick={() => move(-1)}>←</button>
+        <span aria-live="polite">{index+1} / {files.length}</span>
+        <button type="button" aria-label="Next photo" onClick={() => move(1)}>→</button>
+      </div>}
       <p>{item.detail}</p>
+      {item.key === 'development' && <a className={styles.certificate} href="/about/MS_BOCSE_18_COC_005.pdf" target="_blank" rel="noopener noreferrer">View certificate (PDF) ↗</a>}
     </article>
   </dialog>;
 }
@@ -54,7 +77,7 @@ export default function About({ cv, photos }: { cv: string; photos: string[] }) 
         <div className={styles.bio}>
           <span>About me</span>
           <h2 id="about-heading">I’m Hilmy<span>.</span></h2>
-          <p>At PT Trimitra Chitrahasta, I connect automotive production lines to SAP ECC. I turn machine counts into live OEE dashboards, printed Kanban labels and production confirmations.</p>
+          <p>At PT Trimitra Chitrahasta (Dharma Group), I connect automotive production lines to SAP ECC. I turn machine counts into live OEE dashboards, printed Kanban labels and production confirmations.</p>
           <p>I also build purchasing and warehouse tools, and test production and procurement workflows in SAP QAS.</p>
           <a href={cv} download>Download CV (PDF) <span aria-hidden="true">↓</span></a>
         </div>
@@ -87,6 +110,6 @@ export default function About({ cv, photos }: { cv: string; photos: string[] }) 
       </div>
     </div>
     {selected && <PhotoDialog item={selected} close={() => select(undefined)}
-      file={photos.find(name => name.toLowerCase().startsWith(selected.key + '.'))}/>}
+      files={photos.filter(name => name.toLowerCase().startsWith(selected.key))}/>}
   </section>;
 }
