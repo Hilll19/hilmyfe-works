@@ -7,7 +7,8 @@ import { Billing, Tracker } from './PeopleScenes';
 import { Procurement, Gateway } from './DigitalScenes';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Html, useGLTF } from '@react-three/drei';
-import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { AdditiveBlending, CanvasTexture, Mesh, MeshStandardMaterial, Object3D } from 'three';
 import { DataTexture, Group, LinearFilter, LinearMipmapLinearFilter, MathUtils, PerspectiveCamera, RepeatWrapping, Vector3 } from 'three';
 import { canDrive, nearestDock, stations, type DriveInput, type StationId } from '@/lib/yard';
 
@@ -25,6 +26,81 @@ export type YardSceneProps = {
 
 type Position = [number, number, number];
 
+// Isolate the lamp materials from the GLTF cache shared with case studies.
+function useYardModel(scene: Group, dark: boolean) {
+  const { model, lamps } = useMemo(() => {
+    const model = scene.clone(true);
+    const lamps = new Map<MeshStandardMaterial, MeshStandardMaterial>();
+    model.traverse(node => {
+      if (!(node instanceof Mesh) || !(node.material instanceof MeshStandardMaterial)) return;
+      const original = node.material;
+      if (!original.emissive.getHex()) return;
+      if (!lamps.has(original)) lamps.set(original, original.clone());
+      node.material = lamps.get(original)!;
+    });
+    return { model, lamps };
+  }, [scene]);
+  useLayoutEffect(() => {
+    lamps.forEach((lamp, original) => {
+      lamp.emissiveIntensity = dark ? original.emissiveIntensity * 2.2 : 0;
+    });
+  }, [dark, lamps]);
+  useEffect(() => () => lamps.forEach(lamp => lamp.dispose()), [lamps]);
+  return model;
+}
+
+function NightLights({ vehicle, focus }: { vehicle?: boolean; focus?: StationId }) {
+  const glow = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 128;
+    const ctx = canvas.getContext('2d')!;
+    const gradient = ctx.createRadialGradient(64,64,0,64,64,64);
+    for (const [stop,alpha] of [[0,1],[.1,.72],[.28,.26],[.6,.07],[1,0]]) {
+      gradient.addColorStop(stop, 'rgba(255,255,255,' + alpha + ')');
+    }
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0,0,128,128);
+    return new CanvasTexture(canvas);
+  }, []);
+  useEffect(() => () => glow.dispose(), [glow]);
+  const targets = useMemo(() => [-1,1].map(side => {
+    const target = new Object3D();
+    target.position.set(side * .85, 0, -6);
+    return target;
+  }), []);
+  function halo(at: Position, width: number, height: number, color = '#ffce78') {
+    return <sprite position={at} scale={[width,height,1]}>
+      <spriteMaterial map={glow} color={color} transparent blending={AdditiveBlending} depthWrite={false} />
+    </sprite>;
+  }
+  if (vehicle) return <>
+    {halo([0,1.49,.2],1.2,.56,'#ff981f')}
+    {[-1,1].map((side,i) => <group key={side}>
+      {halo([side*.476,.74,1.32],.62,.54,'#ff3020')}
+      {halo([side*.423,.65,-1.23],.6,.42,'#fff4d6')}
+      <primitive object={targets[i]} />
+      <spotLight position={[side*.423,.65,-1.24]} target={targets[i]} angle={.41}
+        penumbra={.88} intensity={68} distance={11} color="#fff1cb" />
+    </group>)}
+  </>;
+  return <>
+    {[-1,1].map(side => <group key={side}>
+      {[-22,-7.5,7.5,22].map(x => <group key={x} position={[x,0,side*15.73]}>
+        {halo([0,2.13,-side*.28],1.65,1.45)}
+        <mesh position={[0,.03,-side*.68]} rotation-x={-Math.PI/2}>
+          <planeGeometry args={[4.4,4.4]}/>
+          <meshBasicMaterial map={glow} color="#ffd18a" opacity={.38} transparent blending={AdditiveBlending} depthWrite={false}/>
+        </mesh>
+      </group>)}
+    </group>)}
+    {stations.filter(s => s.type !== 'billing' && (!focus || s.type === focus)).map(s =>
+      <group key={s.type} position={[s.x,.32,s.z]} rotation-y={s.z > 0 ? Math.PI : 0}>
+        {[-4.94,4.94].map(x => <group key={x}>{halo([x,4.78,-.89],1.6,1.45)}</group>)}
+        {[-3.7,-1.23,1.23,3.7].map(x => <group key={x}>{halo([x,4.15,-2.58],3.3,.85)}</group>)}
+      </group>)}
+  </>;
+}
+
 function Box({ at, size, color }: { at: Position; size: Position; color: string }) {
   return <mesh position={at}><boxGeometry args={size} /><meshStandardMaterial color={color} roughness={0.87} /></mesh>;
 }
@@ -35,14 +111,15 @@ function Mark({ at, size, color }: { at: Position; size: [number, number]; color
 
 const scenes = { mes: Production, warehouse: Warehouse, sap: Procurement, gateway: Gateway, tracker: Tracker, billing: Billing };
 
-function Station({ station, onOpen, reduced, focus }: {
+function Station({ station, onOpen, reduced, focus, dark }: {
+  dark: boolean;
   focus?: StationId;
   station: (typeof stations)[number];
   onOpen: YardSceneProps['onOpen'];
   reduced: boolean;
 }) {
   const { scene } = useGLTF('/models/bay.glb');
-  const object = useMemo(() => scene.clone(true), [scene]);
+  const object = useYardModel(scene, dark);
   const pulse = useRef<Group>(null);
   const side = Math.sign(station.z);
   const Scene = scenes[station.type];
@@ -113,7 +190,10 @@ function Site({ dark }: { dark: boolean }) {
       {[-22, -7.5, 7.5, 22].map(x => <group key={x} position={[x, 0, side * 15.95]}>
         <Box at={[0, .08, 0]} size={[.50,.16,.50]} color="#13232d" />
         <Box at={[0, 1.1, 0]} size={[.11,2.1,.11]} color="#344454" />
-        <Box at={[0, 2.17, -.22*side]} size={[.18,.12,.54]} color="#f4d99c" />
+        <mesh position={[0,2.17,-.22*side]}>
+          <boxGeometry args={[.18,.12,.54]}/>
+          <meshStandardMaterial color="#ddd8c6" emissive="#ffca78" emissiveIntensity={dark ? 2 : 0}/>
+        </mesh>
       </group>)}
     </group>)}
     {[-25, 25].map(x => <Mark key={x} at={[x,.065,0]} size={[.09,32.2]} color="#dbb474" />)}
@@ -125,7 +205,7 @@ function Site({ dark }: { dark: boolean }) {
 
 function Yard({ focus, dark, reduced, input, onDock, onPosition, onOpen, onReady }: YardSceneProps) {
   const { scene } = useGLTF('/models/tug.glb?v=pickup');
-  const tug = useMemo(() => scene.clone(true), [scene]);
+  const tug = useYardModel(scene, dark);
   const wheels = useMemo(() => ['Front_L', 'Front_R', 'Rear_L', 'Rear_R'].map(name => tug.getObjectByName(`Wheel_${name}`)), [tug]);
   const car = useRef<Group>(null);
   const vehicle = useRef({ x: -3.2, z: 1.15, heading: -Math.PI / 2, speed: 0 });
@@ -190,12 +270,14 @@ function Yard({ focus, dark, reduced, input, onDock, onPosition, onOpen, onReady
     <directionalLight position={[-5, 15, 9]} intensity={2.45} color="#ffe0ba" />
     <directionalLight position={[9, 8, -10]} intensity={.95} color="#adcfff" />
     <Batch key={String(dark)}><Site dark={dark} /></Batch>
-    {stations.map(station => <Station focus={focus} key={station.type} station={station} reduced={reduced} onOpen={onOpen} />)}
+    {dark && <NightLights focus={focus}/>}
+    {stations.map(station => <Station dark={dark} focus={focus} key={station.type} station={station} reduced={reduced} onOpen={onOpen} />)}
     <group visible={!focus} ref={car} position={[-3.2, .026, 1.15]}>
       <mesh position={[0,.079,0]} rotation-x={-Math.PI / 2} scale={[1,1.55,1]}>
         <circleGeometry args={[.92,32]} /><meshBasicMaterial color="#101820" transparent opacity={.32} depthWrite={false} />
       </mesh>
       <primitive object={tug} />
+      {dark && <NightLights vehicle/>}
     </group>
   </>;
 }

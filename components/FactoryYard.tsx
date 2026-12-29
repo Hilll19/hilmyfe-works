@@ -144,7 +144,7 @@ export default function FactoryYard({ dark, paused, onOpen }: {
       </div>
       <div hidden={!!focus} className="yard-vignette" aria-hidden="true" />
       <div hidden={!!focus} className={ready && available ? 'yard-intro minimized' : 'yard-intro'}>
-        <p>Hilmy Febrian <span>·</span> SAP manufacturing integration</p>
+        <p>Hilmy Febrian <span>·</span> Manufacturing Digitalization</p>
         <h1 id="yard-title">Factory<br /> Yard<span>.</span></h1>
         {available === false && <div className="yard-intro-copy">
           <p>Select a station to open its case study.</p>
