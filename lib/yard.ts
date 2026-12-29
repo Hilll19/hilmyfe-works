@@ -9,7 +9,7 @@ export const stations = [
 
 export type StationId = (typeof stations)[number]['type'];
 export type DriveKey = 'up' | 'down' | 'left' | 'right';
-export type DriveInput = { keys: Set<DriveKey> };
+export type DriveInput = { keys: Set<DriveKey>; steering: number };
 
 export function nearestDock(x: number, z: number) {
   return stations.find(station => Math.hypot(station.x - x, Math.sign(station.z) * 4.4 - z) < 2.5)?.type;

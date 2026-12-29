@@ -89,7 +89,7 @@ function Screen({ map, width, p }: { map: CanvasTexture; width: number; p: Point
 
 type Role = 'phone'|'laptop'|'monitor'|'loader';
 
-function Person({role,reduced}: SceneProps & {role: Role}) {
+export function Person({role,reduced}: SceneProps & {role: Role}) {
   const worker = role === 'loader' || role === 'monitor';
   const seated = role === 'laptop';
   const phone = role === 'phone';

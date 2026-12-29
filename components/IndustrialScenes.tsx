@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CanvasTexture, Group, MathUtils, Mesh, SRGBColorSpace } from 'three';
+import { CanvasTexture, Group, MathUtils, Mesh, MeshBasicMaterial, SRGBColorSpace } from 'three';
+import { Person } from './PeopleScenes';
 
 type Props = { reduced: boolean };
 type XYZ = [number, number, number];
@@ -47,6 +48,53 @@ function Rack({ p, open = false }: { p: XYZ; open?: boolean }) {
   </group>;
 }
 
+function InventoryDesk({ reduced }: Props) {
+  const display = useRef<MeshBasicMaterial>(null);
+  const pages = useMemo(() => ['RECEIVING','PUT AWAY','STORED','PICKING'].map((status,i) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 336;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#102838';
+    ctx.fillRect(0,0,640,336);
+    ctx.font = 'bold 59px Arial';
+    ctx.fillStyle = mint;
+    ctx.fillText('FIFO',24,72);
+    ctx.fillStyle = '#f5fbff';
+    ctx.fillText('STOCK',312,72);
+    ctx.fillStyle = sky;
+    ctx.font = 'bold 67px Arial';
+    ctx.fillText('A-01',24,163);
+    ctx.fillText(i === 2 ? '128' : '127',312,163);
+    ctx.fillStyle = '#345266';
+    ctx.fillRect(26,191,585,18);
+    ctx.fillStyle = mint;
+    ctx.fillRect(26,191,i === 2 ? 468 : 464,18);
+    ctx.font = 'bold 54px Arial';
+    ctx.fillText(status,24,292);
+    const page = new CanvasTexture(canvas);
+    page.colorSpace = SRGBColorSpace;
+    return page;
+  }), []);
+  useEffect(() => () => pages.forEach(page => page.dispose()), [pages]);
+  useFrame(({clock}) => {
+    const t = reduced ? 4.8 : clock.elapsedTime % 18;
+    display.current!.map = pages[t < 2 ? 0 : t < 7.54 ? 1 : t < 10.46 ? 2 : 3];
+  });
+  return <group position={[-2.84,0,-1.6]}>
+    <Block p={[0,3.6,-.82]} s={[3.74,2.06,.16]} c={ink}/>
+    <mesh position={[0,3.6,-.73]}>
+      <planeGeometry args={[3.56,1.87]}/><meshBasicMaterial ref={display} map={pages[0]} toneMapped={false}/>
+    </mesh>
+    <Block p={[0,.39,0]} s={[3.76,.78,2.72]} c={steel}/>
+    <Block p={[0,.76,1.36]} s={[3.76,.08,.04]} c={amber}/>
+    <Block p={[0,1.36,-.59]} s={[2.98,1.16,.66]} c={ink}/>
+    <Block p={[0,1.96,-.56]} s={[3.12,.1,.94]} c={silver}/>
+    <Block p={[.1,2.04,-.33]} s={[1.12,.06,.35]} c={ink}/>
+    <group position={[-.49,.78,.45]} rotation-y={2.6}><Person role="monitor" reduced={reduced}/></group>
+  </group>;
+}
+
 export function Warehouse({ reduced }: Props) {
   const truck = useRef<Group>(null);
   const carriage = useRef<Group>(null);
@@ -64,7 +112,8 @@ export function Warehouse({ reduced }: Props) {
     beacon.current!.visible = reduced || Math.sin(clock.elapsedTime*9)>0;
   });
   return <>
-    {[-3.55,-1.775,0,1.775,3.55].map(x => <Rack p={[x,0,-1.48]} key={x} />)}
+    <InventoryDesk reduced={reduced}/>
+    {[0,1.775,3.55].map(x => <Rack p={[x,0,-1.48]} key={x} />)}
     <Rack p={[3.55,0,1.2]} open />
     {[-.88,.88].map(z => <Block key={z} p={[.05,.01,1.2+z]} s={[1.8,.02,.065]} c={amber} />)}
     <group ref={load} userData={moving}>

@@ -1,6 +1,7 @@
 'use client';
 
 import Batch from './Batch';
+import YardBackdrop from './YardBackdrop';
 import { Production, Warehouse } from './IndustrialScenes';
 import { Billing, Tracker } from './PeopleScenes';
 import { Procurement, Gateway } from './DigitalScenes';
@@ -140,9 +141,11 @@ function Yard({ focus, dark, reduced, input, onDock, onPosition, onOpen, onReady
     if (!car.current || !(camera instanceof PerspectiveCamera)) return;
     const dt = Math.min(frameDelta, .05);
     const v = vehicle.current;
-    const forward = Number(input.keys.has('up')) - Number(input.keys.has('down'));
-    const turn = Number(input.keys.has('left')) - Number(input.keys.has('right'));
-    v.speed = MathUtils.damp(v.speed, forward * (forward < 0 ? 4 : 7.8), forward ? 4 : 6, dt);
+    const brake = input.keys.has('down');
+    const forward = brake ? -1 : Number(input.keys.has('up'));
+    const turn = input.steering || Number(input.keys.has('left')) - Number(input.keys.has('right'));
+    v.speed = brake && v.speed > 0 ? Math.max(0, v.speed - 19 * dt)
+      : MathUtils.damp(v.speed, forward * (forward < 0 ? 4 : 7.8), forward ? 4 : 6, dt);
     if (turn) v.heading += turn * (v.speed < -.1 ? -1 : 1) * (Math.abs(v.speed) > .2 ? 1.95 : 1.5) * dt;
     const x = v.x - Math.sin(v.heading) * v.speed * dt;
     const z = v.z - Math.cos(v.heading) * v.speed * dt;
@@ -181,7 +184,8 @@ function Yard({ focus, dark, reduced, input, onDock, onPosition, onOpen, onReady
 
   return <>
     <color attach="background" args={[dark ? '#111a24' : '#233e49']} />
-    <fog attach="fog" args={[dark ? '#111a24' : '#233e49', 48, 115]} />
+    <fog attach="fog" args={[dark ? '#354961' : '#d1dfe1', 22, 75]} />
+    <YardBackdrop dark={dark} />
     <hemisphereLight args={['#fff1d0', '#7893bc', 2.25]} />
     <directionalLight position={[-5, 15, 9]} intensity={2.45} color="#ffe0ba" />
     <directionalLight position={[9, 8, -10]} intensity={.95} color="#adcfff" />

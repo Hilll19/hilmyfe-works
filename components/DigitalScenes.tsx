@@ -113,7 +113,7 @@ export function Procurement({ reduced }: Props) {
     <Block p={[0,.18,0]} s={[2.16,.36,2.16]} />
     <Block p={[0,.78,0]} s={[1.85,.93,1.78]} c={steel} />
     <Block p={[0,2.47,-.57]} s={[.67,2.87,.5]} />
-    <Screen p={[0,.81,.91]} w={1.78} h={.66} pages={['SOAP API']} />
+    <Screen p={[0,.81,.91]} w={1.78} h={.66} pages={['SAP API']} />
     {[1.82,3.75].map(y => <Block key={y} p={[0,y,0]} s={[3.4,.075,.1]} c={ice} />)}
     <mesh position={[0,2.79,0]} rotation-x={Math.PI / 2}>
       <cylinderGeometry args={[.93,.93,.42,40]} /><meshStandardMaterial color={dark} />
