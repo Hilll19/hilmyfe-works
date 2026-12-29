@@ -1,8 +1,6 @@
 # Hilmy Febrian — Portfolio
 
-A Next.js App Router + TypeScript portfolio about manufacturing digitalization.
-
-## Run
+Next.js App Router portfolio for manufacturing digitalization and fullstack development.
 
 ```sh
 npm install
@@ -10,54 +8,19 @@ npm run dev
 ```
 
 Open http://localhost:3113. `npm run build` creates a static export in `out/`.
-Deploy with Vercel's Next.js preset or serve `out/` with any static host.
 
-## Architecture
+- `components/StudioPortfolio.tsx` contains the page layout, navigation, theme switch, and case study dialogs.
+- `lib/content.ts` contains project details, skills, and experience.
+- `components/FactoryYard.tsx` and `components/YardCanvas.tsx` power the playable homepage. Driving is ready when the yard loads. Use WASD, arrows, or the touch pad on the right, and press E beside a station to open its project. Select a minimap dot to watch its workflow, then open the case study or return with Drive or Escape.
+- `components/ModelStage.tsx` shows the Blender previews and loads the Three.js canvas for visible project details. The previews also support reduced motion and browsers without WebGL.
+- `public/models/` contains the six original GLB models and their WebP previews. The images illustrate the projects rather than showing production systems.
+- `assets/press.blend` is the editable stamping press scene.
+- `assets/tug.blend` is the editable electric tug. Regenerate it by running `scripts/build_tug.py` in Blender's background mode.
 
-- `components/Experience.tsx`: one layout-level, lazy-loaded canvas, Lenis,
-  GSAP ScrollTrigger, WebGL/reduced-motion fallback, progress and stage labels.
-- `components/SceneCanvas.tsx`: deterministic GPU particle morph, spline camera,
-  procedural factory and robot arms, GLSL connection pulses, dashboard overlay.
-- `lib/scroll.ts`: one mutable scroll value read by both scene and DOM effects.
-- `components/Portfolio.tsx`: semantic content, native accessible project dialogs,
-  mobile navigation, Framer Motion reveals.
-- `lib/content.ts`: editable projects, experience, and skills.
+The six animated workflows are in components/{Industrial,Digital,People}Scenes.tsx. The figures on screens are illustrative. Regenerate assets/bay.blend and public/models/bay.glb with scripts/build_bay.py using the command below with the script name changed.
 
-The four-section narrative drives progress 0–1. The canvas stays mounted for the
-whole document and becomes ambient behind the later content. Canvas is clamped
-to DPR 2 (1.25 on mobile); particles reduce from 5,200 to 1,800 on small/low-core
-devices. Reduced-motion users get the static blueprint background with shorter
-story sections, no WebGL or smooth-scroll loop. Rendering failures preserve HTML.
+From the repo root, regenerate all model files in PowerShell with Blender 5.3:
 
-## Content notes
-
-The download serves the original CV supplied by the owner, unchanged, as a DOCX.
-Project cards name the systems and summarize their features; the detail dialogs
-describe implementation, workflows, and impact using the CV and owner-provided
-project descriptions. Project visuals are illustrative architecture diagrams,
-not production screenshots. Estimated TCH savings and projected group-wide savings
-are stated separately; projected financial outcomes remain labeled.
-
-Fonts load through Google Fonts with local sans-serif fallbacks. No external 3D
-models, paid services, credentials, backend, or private production data required.
-
-## Validation
-
-```sh
-npm run typecheck
-npm run build
+```powershell
+& 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' --background --factory-startup --python-exit-code 1 --python scripts/build_models.py
 ```
-
-Manually verify desktop/mobile, the four scroll stages, project dialogs with
-keyboard/Escape, anchor links, reduced motion, and no-WebGL fallback. Frame-rate
-targets require measurement on actual target hardware; a successful build is not
-proof of 60fps.
-
-## Research
-
-- https://tympanus.net/codrops/2021/07/13/rock-the-stage-with-a-smooth-webgl-shader-transformation-on-scroll/
-- https://tympanus.net/codrops/2022/01/05/crafting-scroll-based-animations-in-three-js/
-- https://r3f.docs.pmnd.rs/advanced/scaling-performance
-
-The shaders and factory geometry are authored for this project; no tutorial scene
-or downloaded model is embedded.

@@ -1,0 +1,205 @@
+'use client';
+
+import Batch from './Batch';
+import { Production, Warehouse } from './IndustrialScenes';
+import { Billing, Tracker } from './PeopleScenes';
+import { Procurement, Gateway } from './DigitalScenes';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { Html, useGLTF } from '@react-three/drei';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { DataTexture, Group, LinearFilter, LinearMipmapLinearFilter, MathUtils, PerspectiveCamera, RepeatWrapping, Vector3 } from 'three';
+import { canDrive, nearestDock, stations, type DriveInput, type StationId } from '@/lib/yard';
+
+export type YardSceneProps = {
+  focus?: StationId;
+  active: boolean;
+  dark: boolean;
+  reduced: boolean;
+  input: DriveInput;
+  onDock: (station: StationId | undefined) => void;
+  onPosition: (x: number, z: number) => void;
+  onOpen: (station: StationId) => void;
+  onReady: () => void;
+};
+
+type Position = [number, number, number];
+
+function Box({ at, size, color }: { at: Position; size: Position; color: string }) {
+  return <mesh position={at}><boxGeometry args={size} /><meshStandardMaterial color={color} roughness={0.87} /></mesh>;
+}
+
+function Mark({ at, size, color }: { at: Position; size: [number, number]; color: string }) {
+  return <mesh position={at} rotation-x={-Math.PI / 2}><planeGeometry args={size} /><meshBasicMaterial color={color} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-2} /></mesh>;
+}
+
+const scenes = { mes: Production, warehouse: Warehouse, sap: Procurement, gateway: Gateway, tracker: Tracker, billing: Billing };
+
+function Station({ station, onOpen, reduced, focus }: {
+  focus?: StationId;
+  station: (typeof stations)[number];
+  onOpen: YardSceneProps['onOpen'];
+  reduced: boolean;
+}) {
+  const { scene } = useGLTF('/models/bay.glb');
+  const object = useMemo(() => scene.clone(true), [scene]);
+  const pulse = useRef<Group>(null);
+  const side = Math.sign(station.z);
+  const Scene = scenes[station.type];
+  useFrame(({clock}) => {
+    pulse.current?.scale.setScalar(reduced ? 1 : 1 + Math.sin(clock.elapsedTime * 2) * .14);
+  });
+  return (
+    <group position={[station.x, 0, station.z]} visible={!focus || focus === station.type}>
+      <Batch>
+        <Box at={[0,.14,0]} size={[10.5,.28,7]} color="#202f3e" />
+        <Box at={[0,.29,0]} size={[10.4,.06,6.9]} color="#657683" />
+        <Box at={[0,.21,-side*3.51]} size={[10.4,.10,.08]} color={station.paint} />
+        <group position={[0,.32,0]} rotation-y={side > 0 ? Math.PI : 0}>
+          {station.type !== 'billing' && <primitive object={object} />}
+          <Scene reduced={reduced} />
+        </group>
+      </Batch>
+      <group ref={pulse} position={[0,.08,-side*4.6]}>
+        <mesh rotation-x={-Math.PI / 2}>
+          <ringGeometry args={[.73, .78, 40]} />
+          <meshBasicMaterial color={station.paint} />
+        </mesh>
+        <Mark at={[0, .005, 0]} size={[.29, .29]} color={station.paint} />
+      </group>
+      {!focus && <Html position={[0, .58, -side * 3.6]} center zIndexRange={[2, 1]} style={{ pointerEvents: 'none' }}>
+        <button className="yard-pin" type="button" style={{ '--pin': station.paint, pointerEvents: 'auto' } as React.CSSProperties} onClick={() => onOpen(station.type)}>
+          <i aria-hidden="true" />{station.name}<span aria-hidden="true">↗</span>
+        </button>
+      </Html>}
+    </group>
+  );
+}
+
+function Site({ dark }: { dark: boolean }) {
+  const concrete = dark ? '#586068' : '#a9aaa0';
+  const asphalt = dark ? '#333d47' : '#687175';
+  const asphaltGrain = useMemo(() => {
+    const size = 64;
+    const data = new Uint8Array(size * size * 4);
+    const random = MathUtils.seededRandom;
+    random(18);
+    for (let i = 0; i < data.length; i += 4) {
+      const speckle = 208 + Math.floor(random() * 47);
+      data.set([speckle, speckle, speckle, 255], i);
+    }
+    const texture = new DataTexture(data, size, size);
+    texture.wrapS = texture.wrapT = RepeatWrapping;
+    texture.repeat.set(49, 31);
+    texture.generateMipmaps = true;
+    texture.minFilter = LinearMipmapLinearFilter;
+    texture.magFilter = LinearFilter;
+    texture.needsUpdate = true;
+    return texture;
+  }, []);
+  useEffect(() => () => asphaltGrain.dispose(), [asphaltGrain]);
+  return <>
+    <Box at={[0, -.73, 0]} size={[51, 1.4, 33]} color="#293440" />
+    <mesh rotation-x={-Math.PI / 2}>
+      <planeGeometry args={[50.8,32.8]} />
+      <meshStandardMaterial color={asphalt} map={asphaltGrain} roughness={.98} />
+    </mesh>
+    {[-9, 9].map(z => [-15,0,15].map(x => <Mark key={`${x}/${z}`} at={[x,.035,z]} size={[11.7,8.1]} color={concrete} />))}
+    {Array.from({ length: 25 }, (_, index) => <Mark key={index} at={[-24+index*2, .065, 0]} size={[.97, .065]} color="#ccd2c8" />)}
+    {[-1, 1].map(side => <group key={side}>
+      <Mark at={[0, .065, side * 2.25]} size={[50, .055]} color="#dbb474" />
+      <Mark at={[0, .065, side * 16.1]} size={[50, .09]} color="#dbb474" />
+      <Box at={[0,.20,side * 16.3]} size={[50.6,.4,.21]} color="#48555d" />
+      {[-22, -7.5, 7.5, 22].map(x => <group key={x} position={[x, 0, side * 15.95]}>
+        <Box at={[0, .08, 0]} size={[.50,.16,.50]} color="#13232d" />
+        <Box at={[0, 1.1, 0]} size={[.11,2.1,.11]} color="#344454" />
+        <Box at={[0, 2.17, -.22*side]} size={[.18,.12,.54]} color="#f4d99c" />
+      </group>)}
+    </group>)}
+    {[-25, 25].map(x => <Mark key={x} at={[x,.065,0]} size={[.09,32.2]} color="#dbb474" />)}
+    {[-15,-9,-3,3,9,15].map(x => <group key={x}>
+      {Array.from({ length: 5 }, (_, i) => <Mark key={i} at={[x+(i-2)*.19,.065,1.91]} size={[.095,.42]} color="#bec8bf" />)}
+    </group>)}
+  </>;
+}
+
+function Yard({ focus, dark, reduced, input, onDock, onPosition, onOpen, onReady }: YardSceneProps) {
+  const { scene } = useGLTF('/models/tug.glb?v=pickup');
+  const tug = useMemo(() => scene.clone(true), [scene]);
+  const wheels = useMemo(() => ['Front_L', 'Front_R', 'Rear_L', 'Rear_R'].map(name => tug.getObjectByName(`Wheel_${name}`)), [tug]);
+  const car = useRef<Group>(null);
+  const vehicle = useRef({ x: -3.2, z: 1.15, heading: -Math.PI / 2, speed: 0 });
+  const target = useRef(new Vector3());
+  const eye = useRef(new Vector3());
+  const dock = useRef<StationId | undefined>(undefined);
+  const cameraTarget = useRef(new Vector3(0, 0, 0));
+  const cameraReady = useRef(false);
+
+  useEffect(onReady, [onReady]);
+
+  useFrame(({ camera, size }, frameDelta) => {
+    if (!car.current || !(camera instanceof PerspectiveCamera)) return;
+    const dt = Math.min(frameDelta, .05);
+    const v = vehicle.current;
+    const forward = Number(input.keys.has('up')) - Number(input.keys.has('down'));
+    const turn = Number(input.keys.has('left')) - Number(input.keys.has('right'));
+    v.speed = MathUtils.damp(v.speed, forward * (forward < 0 ? 4 : 7.8), forward ? 4 : 6, dt);
+    if (turn) v.heading += turn * (v.speed < -.1 ? -1 : 1) * (Math.abs(v.speed) > .2 ? 1.95 : 1.5) * dt;
+    const x = v.x - Math.sin(v.heading) * v.speed * dt;
+    const z = v.z - Math.cos(v.heading) * v.speed * dt;
+    if (canDrive(x, v.z)) v.x = x;
+    if (canDrive(v.x, z)) v.z = z;
+    if (x !== v.x || z !== v.z) v.speed *= .6;
+    car.current.position.set(v.x, .026, v.z);
+    car.current.rotation.y = v.heading;
+    for (const wheel of wheels) if (wheel) wheel.rotation.x -= v.speed * dt / .275;
+    onPosition(v.x, v.z);
+    const nextDock = nearestDock(v.x, v.z);
+    if (nextDock !== dock.current) { dock.current = nextDock; onDock(nextDock); }
+
+    const portrait = size.width < 650;
+    const aheadX = -Math.sin(v.heading);
+    const aheadZ = -Math.cos(v.heading);
+    const distance = portrait ? 8 : 7.4;
+    eye.current.set(v.x - aheadX * distance - aheadZ * 1.65, portrait ? 4.1 : 3.8,
+      v.z - aheadZ * distance + aheadX * 1.65);
+    target.current.set(v.x + aheadX * 5.1, .65, v.z + aheadZ * 5.1);
+    const stop = stations.find(s => s.type === focus);
+    if (stop) {
+      const distance = Math.max(11.8, 12.2 * size.height / size.width);
+      const side = Math.sign(stop.z);
+      eye.current.set(stop.x - side * 1.45, 2.35 + distance * .29, stop.z - side * distance);
+      target.current.set(stop.x, 2.35, stop.z);
+    }
+    const blend = !cameraReady.current || reduced ? 1 : 1 - Math.exp(-4.5 * dt);
+    cameraReady.current = true;
+    camera.position.lerp(eye.current, blend);
+    cameraTarget.current.lerp(target.current, blend);
+    camera.lookAt(cameraTarget.current);
+    camera.fov = MathUtils.lerp(camera.fov, portrait ? 53 : 47, blend);
+    camera.updateProjectionMatrix();
+  });
+
+  return <>
+    <color attach="background" args={[dark ? '#111a24' : '#233e49']} />
+    <fog attach="fog" args={[dark ? '#111a24' : '#233e49', 48, 115]} />
+    <hemisphereLight args={['#fff1d0', '#7893bc', 2.25]} />
+    <directionalLight position={[-5, 15, 9]} intensity={2.45} color="#ffe0ba" />
+    <directionalLight position={[9, 8, -10]} intensity={.95} color="#adcfff" />
+    <Batch key={String(dark)}><Site dark={dark} /></Batch>
+    {stations.map(station => <Station focus={focus} key={station.type} station={station} reduced={reduced} onOpen={onOpen} />)}
+    <group visible={!focus} ref={car} position={[-3.2, .026, 1.15]}>
+      <mesh position={[0,.079,0]} rotation-x={-Math.PI / 2} scale={[1,1.55,1]}>
+        <circleGeometry args={[.92,32]} /><meshBasicMaterial color="#101820" transparent opacity={.32} depthWrite={false} />
+      </mesh>
+      <primitive object={tug} />
+    </group>
+  </>;
+}
+
+export default function YardCanvas(props: YardSceneProps) {
+  return (
+    <Canvas frameloop={props.active ? 'always' : 'never'} dpr={[1, 1.3]} camera={{ position: [12, 38, 29], fov: 46, near: .35, far: 125 }} style={{ touchAction: 'pan-y' }}>
+      <Suspense fallback={null}><Yard {...props} /></Suspense>
+    </Canvas>
+  );
+}

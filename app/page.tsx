@@ -1,2 +1,5 @@
-import Portfolio from '@/components/Portfolio';
-export default function Home() { return <Portfolio />; }
+import StudioPortfolio from '@/components/StudioPortfolio';
+
+export default function Home() {
+  return <StudioPortfolio />;
+}

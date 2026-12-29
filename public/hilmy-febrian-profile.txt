@@ -1,53 +1,45 @@
 MOCHAMAD HILMY FEBRIAN EKA CAHYADI
-Fullstack Developer & System Development Engineer
-Industrial Digitalization Specialist
+SAP Manufacturing Integration | MES and OEE | Manufacturing Digitalization
 
-PROFILE SUMMARY
-This summary is generated from the portfolio brief. It is not the original CV.
+PROFILE
+Manufacturing systems professional in automotive production. I connect PLC
+signals, MES applications, and SAP ECC for live OEE, lot-based Kanban label
+printing, and automated production quantity confirmations. I also build
+SAP-integrated procurement and warehouse applications and test PP and MM
+workflows in SAP QAS.
 
 CONTACT
 Email: hilworking0110@gmail.com
 GitHub: https://github.com/Hilll19
 LinkedIn: https://linkedin.com/in/hilmyfebrian-hildev
+CV: /CV-Mochamad-Hilmy-Febrian-Eka-Cahyadi.pdf
 
-PROFILE
-2.5+ years delivering end-to-end digital solutions across manufacturing,
-logistics, and fintech: web apps, SAP/ERP integration, and IoT/OT connectivity.
-
-SELECTED PROJECTS
-- MES OEE Machine & SAP Integration: Three-tier MES connecting 10 PLC machines
-  via Modbus, MQTT, and Node-RED, with real-time OEE and SAP confirmation.
-- E-Manifest & API Gateway: Centralized gateway integrating three backend
-  systems using .NET 8, Nginx, Docker, Azure DevOps CI/CD, and GCP.
-- SAP PR/PO Web Interface: License usage reduced from 50 to approximately 35
-  seats; projected group-wide savings of IDR 2.5-4.5 billion/year across nine
-  subsidiaries. Laravel, SOAP API, SAP ECC, MySQL.
-- Warehouse Management System: Barcode intake, FIFO tracking, SLOC mapping,
-  production planning, and real-time SAP stock synchronization.
-- PolyboxRak Tracker: QR tracking for 20,000-30,000 polyboxes, laying the
-  foundation for projected asset loss reduction of ~IDR 1 billion/year.
-- Hajj Registration & Billing Platform: Registration, automated billing,
-  debit card generation, and PDF documents for CITIFIN.
+SELECTED WORK
+- MES and SAP ECC: Connected stamping, assembly, and welding lines using
+  PLC/Modbus, MQTT, and Node-RED. Automated label printing and confirmations.
+- SAP PR/PO: Supported 15+ users at TCH and lowered SAP license use from
+  50 to 35 seats, with estimated annual savings of IDR 500 million.
+  Extended the platform to support nine Dharma Group subsidiaries.
+- Warehouse: Delivered two SAP-integrated systems for raw-material intake
+  and production replenishment using barcodes, FIFO, and MRP-based monitoring.
+- Gateway: Unified access to three backend systems on GCP with .NET 8, Nginx,
+  IP restrictions, and Azure DevOps CI/CD.
+- PolyboxRak: Supported QR and Kanban tracking of 20,000-30,000 polyboxes.
+- CITIFIN: Automated billing, debit card issuance, and PDF generation for
+  Hajj registration.
 
 EXPERIENCE
-Aug 2025 - Present | IT Staff - System Development
-PT Trimitra Chitrahasta (Dharma Group)
+Aug 2025 - Present | IT Staff, System Development | PT Trimitra Chitrahasta
+May 2025 - Aug 2025 | Full Stack Developer, Freelance | CITIFIN
+Feb 2025 - Jul 2025 | Full Stack Developer | PT Alfabizz Teknologi
+Oct 2024 - Jan 2025 | IT Developer Intern | PT Trimitra Chitrahasta
+Mar 2024 - May 2024 | Web Developer Intern | LuarSekolah
+Sep 2023 - Feb 2024 | IT Intern | PT Prima Layanan Niaga Suku Cadang
 
-May 2025 - Aug 2025 | Fullstack Developer (Freelance), CITIFIN
-Feb 2025 - Jul 2025 | Fullstack Developer, PT Alfabizz Teknologi
-  for PT Lestari Jaya Raya Logistics
-Oct 2024 - Jan 2025 | IT Developer Intern, PT Trimitra Chitrahasta
-Mar 2024 - May 2024 | Web Developer Intern, LuarSekolah
-Sep 2023 - Feb 2024 | IT Intern, PT Prima Layanan Niaga Suku Cadang
-
-EDUCATION
-B.Tech Information Technology, President University (2021-2024)
-
-SKILLS
-Frontend: HTML, CSS, JavaScript, ReactJS, NextJS, Livewire, TailwindCSS,
-Bootstrap, SCSS, jQuery
-Backend: PHP, Laravel, CodeIgniter, ExpressJS, ASP.NET Core
-Database: MySQL, PostgreSQL
-Enterprise: SAP ECC, SOAP API, RESTful API, Postman
-Industrial/IoT: Modbus (PLC), MQTT, Node-RED, Open Modsim
-Cloud/DevOps: Docker, Git, Azure, Ubuntu Server (GCP VM)
+RECOGNITION AND EDUCATION
+Contributed to the DX team recognized in the 2026 INDI 4.0 Award, Supply
+Chain Management category. The company achieved an assessment score above 3.
+Bachelor of Computer Science, President University, Sep 2021 - Dec 2024.
+GPA: 3.73/4.00.
+Merdeka Siber Cyber Security Engineer Bootcamp, Batch 18, Oct 2025.
+Indonesian: Native. English: Professional working proficiency.
