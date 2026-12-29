@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MotionConfig, motion, useReducedMotion, useScroll, useSpring } from 'framer-motion';
-import { experience, projects, skills } from '@/lib/content';
+import About from './About';
+import { projects } from '@/lib/content';
 import ModelStage from './ModelStage';
 import FactoryYard from './FactoryYard';
 import type { StationId } from '@/lib/yard';
@@ -11,12 +12,12 @@ type Project = (typeof projects)[number];
 const email = 'hilworking0110@gmail.com';
 const cv = '/CV-Mochamad-Hilmy-Febrian-Eka-Cahyadi.pdf';
 const notes = {
-  mes: 'Press, conveyor & operator terminal',
-  gateway: 'Gateway switch & backend servers',
-  sap: 'Purchase orders & approval seal',
-  warehouse: 'Storage racks & receiving tote',
-  tracker: 'Polyboxes with identification tags',
-  billing: 'Registration documents & debit card',
+  mes: 'Stamping, assembly and welding feed the OEE dashboard',
+  gateway: 'One gateway checks requests and routes them to three services',
+  sap: 'Purchase approvals sync between the web portal and SAP ECC',
+  warehouse: 'A forklift moves pallets as the FIFO stock display updates',
+  tracker: 'A scanned box moves from the warehouse to the truck',
+  billing: 'Hajj registration and billing on mobile and desktop',
 };
 const projectBrief = {
   mes: { context: 'Manufacturing execution', summary: 'I connected stamping, assembly, and welding lines to live production monitoring. Machine counts trigger Kanban label printing by lot and feed production confirmations into SAP ECC.', result: 'Kanban label printing and SAP confirmations automated' },
@@ -74,7 +75,7 @@ function CaseStudy({ project, close }: { project: Project; close: () => void }) 
         <p className="case-intro">{project.detail}</p>
         <figure className={`case-art art-${project.type}`}>
           <ModelStage name={project.type} interactive />
-          <figcaption>Concept model · {notes[project.type]}</figcaption>
+          <figcaption>Workflow · {notes[project.type]}</figcaption>
         </figure>
         {project.sections.map(section => (
           <section className="case-section" key={section.title}>
@@ -99,7 +100,7 @@ function CaseStudy({ project, close }: { project: Project; close: () => void }) 
   );
 }
 
-export default function StudioPortfolio() {
+export default function StudioPortfolio({ photos }: { photos: string[] }) {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [menuOpen, setMenuOpen] = useState(false);
   const [selected, setSelected] = useState<Project | null>(null);
@@ -204,54 +205,7 @@ export default function StudioPortfolio() {
           </div>
         </section>
 
-        <section id="about" className="about-section" aria-labelledby="about-heading">
-          <div className="shell about-inner">
-            <Reveal className="about-intro">
-              <h2 id="about-heading">About Hilmy</h2>
-              <p>I work in system development at PT Trimitra Chitrahasta, connecting automotive production lines to SAP ECC. I build tools that turn machine counts into live OEE dashboards, Kanban labels, and SAP production confirmations.</p>
-              <p>I also build SAP-integrated procurement and warehouse systems and test production and purchasing workflows in SAP QAS.</p>
-              <a className="text-button" href={cv} download>Download CV (PDF) <span aria-hidden="true">↓</span></a>
-            </Reveal>
-            <Reveal className="experience">
-              <h3>Experience</h3>
-              <div className="timeline current-experience">
-                <p className="experience-date">{experience[0][0]}</p>
-                <strong>{experience[0][1]}</strong>
-                <p>{experience[0][2]}</p>
-              </div>
-              <details className="profile-details">
-                <summary>Previous roles <span>{experience.length - 1}</span></summary>
-                <ol className="timeline">
-                  {experience.slice(1).map(([date, role, company, description]) => (
-                    <li key={date}><span className="experience-date">{date}</span><strong>{role}</strong><p>{company}</p><p>{description}</p></li>
-                  ))}
-                </ol>
-              </details>
-            </Reveal>
-            <Reveal className="profile-facts">
-              <article>
-                <h3>INDI 4.0 Award 2026</h3>
-                <p>Contributed to PT Trimitra Chitrahasta’s DX team, which earned recognition from Indonesia’s Ministry of Industry in Supply Chain Management and achieved an INDI 4.0 assessment score above 3.</p>
-              </article>
-              <article>
-                <h3>Education</h3>
-                <p>Bachelor of Computer Science, President University</p>
-                <p>Sep 2021 – Dec 2024 · GPA 3.73/4.00</p>
-              </article>
-              <article>
-                <h3>Professional development</h3>
-                <p>Cyber Security Engineer Bootcamp, Batch 18 · Merdeka Siber · Oct 2025</p>
-              </article>
-            </Reveal>
-            <Reveal className="toolkit">
-              <details className="profile-details">
-                <summary>Technical toolkit <span>{skills.length} areas</span></summary>
-                <dl>{skills.map(([label, ...items]) => <div key={label}><dt>{label}</dt><dd>{items.join(' · ')}</dd></div>)}</dl>
-              </details>
-              <p className="profile-languages">Indonesian · Native<br />English · Professional working proficiency</p>
-            </Reveal>
-          </div>
-        </section>
+        <About cv={cv} photos={photos} />
 
         <section id="contact" className="contact-section" aria-labelledby="contact-heading">
           <Reveal className="shell contact-inner">

@@ -1,67 +1,72 @@
 'use client';
 
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { Suspense, useEffect, useMemo, useRef } from 'react';
-import { Group, Object3D, MathUtils } from 'three';
+import { Suspense, useLayoutEffect, useMemo } from 'react';
+import { stations, type StationId } from '@/lib/yard';
+import Batch from './Batch';
+import { Production, Warehouse } from './IndustrialScenes';
+import { Procurement, Gateway } from './DigitalScenes';
+import { Billing, Tracker } from './PeopleScenes';
 
-function Model({ name, onReady }: { name: string; onReady: () => void }) {
-  const { scene: source } = useGLTF(`/models/${name}.glb`);
-  const scene = useMemo(() => source.clone(true), [source]);
-  const group = useRef<Group>(null);
-  const parts = useRef<{ ram?: Object3D; shuttle?: Object3D; y: number; x: number }>({ y: 0, x: 0 });
+const scenes = { mes: Production, warehouse: Warehouse, sap: Procurement, gateway: Gateway, tracker: Tracker, billing: Billing };
 
-  useEffect(() => {
-    const ram = scene.getObjectByName('Ram');
-    const shuttle = scene.getObjectByName('Shuttle');
-    parts.current = { ram, shuttle, y: ram?.position.y ?? 0, x: shuttle?.position.x ?? 0 };
-    onReady();
-    return () => {
-      if (ram) ram.position.y = parts.current.y;
-      if (shuttle) shuttle.position.x = parts.current.x;
-    };
-  }, [scene, onReady]);
-
-  useFrame(({ clock, pointer }, delta) => {
-    if (!group.current) return;
-    const time = clock.elapsedTime;
-    group.current.rotation.y = MathUtils.damp(group.current.rotation.y, pointer.x * 0.29 + Math.sin(time * 0.65) * 0.16, 4, delta);
-    group.current.rotation.x = MathUtils.damp(group.current.rotation.x, -pointer.y * 0.10, 4, delta);
-    const { ram, shuttle, y, x } = parts.current;
-    if (ram) ram.position.y = y - Math.pow((1 - Math.cos(time * 2.4)) / 2, 4) * 0.5;
-    if (shuttle) shuttle.position.x = x + Math.sin(time * 1.55) * 0.72;
-  });
-
-  return <group ref={group}><primitive object={scene} /></group>;
-}
-
-export default function ModelCanvas({ name, onReady }: { name: string; onReady: () => void }) {
+function Diorama({ name, reduced }: { name: StationId; reduced: boolean }) {
+  const { scene } = useGLTF('/models/bay.glb');
+  const bay = useMemo(() => scene.clone(true), [scene]);
+  const Scene = scenes[name];
+  const paint = stations.find(station => station.type === name)?.paint;
   return (
-    <Canvas
-      orthographic
-      style={{ touchAction: 'pan-y' }}
-      camera={{ position: [6.8, 6.2, 9], zoom: 1, near: 0.1, far: 50 }}
-      dpr={[1, 1.5]}
-      onCreated={({ camera }) => camera.lookAt(0, 0.86, 0)}
-    >
-      <CameraFit />
-      <hemisphereLight args={['#fff5e4', '#6678b0', 2.2]} />
-      <directionalLight position={[3, 7, 5]} intensity={2.7} color="#ffeed8" />
-      <directionalLight position={[-4, 2, -3]} intensity={1.8} color="#abc6ff" />
-      <Suspense fallback={null}>
-        <Model name={name} onReady={onReady} />
-      </Suspense>
-    </Canvas>
+    <Batch>
+      <mesh position-y={-.18}>
+        <boxGeometry args={[10.5, .28, 7]} />
+        <meshStandardMaterial color="#202f3e" />
+      </mesh>
+      <mesh position-y={-.03}>
+        <boxGeometry args={[10.4, .06, 6.9]} />
+        <meshStandardMaterial color="#657683" />
+      </mesh>
+      <mesh position={[0, -.11, 3.51]}>
+        <boxGeometry args={[10.4, .10, .08]} />
+        <meshStandardMaterial color={paint} />
+      </mesh>
+      {name !== 'billing' && <primitive object={bay} />}
+      <Scene reduced={reduced} />
+    </Batch>
   );
 }
 
 function CameraFit() {
-  useFrame(({ camera, size }) => {
-    const zoom = Math.min(size.width / 6.6, size.height / 5.25);
-    if (camera.zoom !== zoom) {
-      camera.zoom = zoom;
-      camera.updateProjectionMatrix();
-    }
-  });
+  const { camera, size, invalidate } = useThree();
+  useLayoutEffect(() => {
+    camera.lookAt(0, 2.38, 0);
+    camera.zoom = Math.min(size.width / 11.8, size.height / 7.95);
+    camera.updateProjectionMatrix();
+    invalidate();
+  }, [camera, size, invalidate]);
   return null;
+}
+
+export default function ModelCanvas({ name, reduced, active }: {
+  name: StationId;
+  reduced: boolean;
+  active: boolean;
+}) {
+  return (
+    <Canvas
+      orthographic
+      frameloop={active && !reduced ? 'always' : 'demand'}
+      style={{ touchAction: 'pan-y' }}
+      camera={{ position: [1.55, 6.3, 15], near: .1, far: 50 }}
+      dpr={[1, 1.5]}
+    >
+      <CameraFit />
+      <hemisphereLight args={['#fff1d0', '#7893bc', 2.25]} />
+      <directionalLight position={[-5, 15, 9]} intensity={2.45} color="#ffe0ba" />
+      <directionalLight position={[9, 8, -10]} intensity={.95} color="#adcfff" />
+      <Suspense fallback={null}>
+        <Diorama name={name} reduced={reduced} />
+      </Suspense>
+    </Canvas>
+  );
 }

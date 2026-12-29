@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { StationId } from '@/lib/yard';
 
 const ModelCanvas = dynamic(() => import('./ModelCanvas'), { ssr: false });
 
@@ -13,15 +14,16 @@ class CanvasBoundary extends Component<{ children: ReactNode; onError: () => voi
 }
 
 export default function ModelStage({ name, className = '', interactive = false }: {
-  name: string;
+  name: StationId;
   className?: string;
   interactive?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const [ready, setReady] = useState(false);
-  const markReady = useCallback(() => setReady(true), []);
-  const markFailed = useCallback(() => setReady(false), []);
+  const [mounted, setMounted] = useState(false);
+  const [reduced, setReduced] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const markFailed = useCallback(() => setFailed(true), []);
 
   useEffect(() => {
     if (!interactive || !host.current) return;
@@ -32,12 +34,15 @@ export default function ModelStage({ name, className = '', interactive = false }
       glAvailable = !!context;
       context?.getExtension('WEBGL_lose_context')?.loseContext();
     } catch { /* The Blender render stays visible. */ }
-    if (!glAvailable) return;
-    let inView = false;
-    const sync = () => setVisible(inView && !motion.matches);
+    if (!glAvailable) {
+      markFailed();
+      return;
+    }
+    const sync = () => setReduced(motion.matches);
+    sync();
     const observer = new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
-      sync();
+      if (entry.isIntersecting) setMounted(true);
+      setVisible(entry.isIntersecting);
     });
     observer.observe(host.current);
     motion.addEventListener('change', sync);
@@ -45,16 +50,18 @@ export default function ModelStage({ name, className = '', interactive = false }
       observer.disconnect();
       motion.removeEventListener('change', sync);
     };
-  }, [interactive]);
+  }, [interactive, markFailed]);
 
   return (
     <div ref={host} className={`model-stage ${className}`} aria-hidden="true">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/models/${name}.webp`} alt="" width="800" height="660" loading={interactive ? 'eager' : 'lazy'} className={visible && ready ? 'model-preview hidden' : 'model-preview'} />
-      {visible && (
+      {(!interactive || failed) && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`/models/${name}.webp`} alt="" width="800" height="660" loading={interactive ? 'eager' : 'lazy'} className="model-preview" />
+      )}
+      {interactive && mounted && !failed && (
         <div className="model-canvas">
           <CanvasBoundary onError={markFailed}>
-            <ModelCanvas name={name} onReady={markReady} />
+            <ModelCanvas name={name} active={visible} reduced={reduced} />
           </CanvasBoundary>
         </div>
       )}
